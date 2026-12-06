@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>考点地图</title>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#1f2328;--muted:#6b6f76;--line:#e4e0d8;--accent:#1f5f8b;--accent2:#b3541e;--ok:#2e7d4f;--warn:#a26b00;--chip:#eef2f6}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+nav{background:#1d2733;color:#dfe6ee;padding:18px 0;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:15px;margin:0 18px 14px;color:#fff;letter-spacing:.5px}
+nav a{display:block;padding:6px 18px;color:#c9d4df;font-size:14px}
+nav a.on,nav a:hover{background:#2c3a4a;color:#fff;text-decoration:none}
+nav .sep{border-top:1px solid #33424f;margin:10px 18px}
+main{padding:28px 36px 80px;max-width:1000px}
+h2{font-size:24px;margin:0 0 6px}h3{font-size:18px;margin:0}
+.sub{color:var(--muted);margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{background:var(--chip);border-radius:20px;padding:1px 10px;font-size:12.5px;color:#33414f}
+.chip.l3{background:#fde8dc;color:var(--accent2);font-weight:600}.chip.l2{background:#fff3d6;color:var(--warn)}.chip.gap{background:#fbe3e3;color:#a12a2a}
+.sec{margin-top:10px}.sec b{display:inline-block;min-width:7em;color:#33414f}
+.sec .t{white-space:pre-wrap}
+details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:14px}
+.data{background:#f9f8f5;border:1px dashed var(--line);border-radius:8px;padding:10px 14px;font-size:13.5px;color:#444}
+.note{background:#fff8e6;border-left:3px solid var(--warn);padding:6px 10px;margin-top:10px;font-size:14px}
+.q{border-top:1px solid var(--line);padding:10px 0}.q:first-child{border-top:none}
+.q .meta{font-size:12.5px;color:var(--muted)}.q pre{white-space:pre-wrap;font:inherit;margin:6px 0;font-size:14px}
+.ans{background:#e9f5ee;border-radius:6px;padding:4px 10px;margin-top:4px}
+.filters{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:14px;margin:8px 0 4px}
+select{font:inherit;padding:2px 6px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}th{background:#f1eee8}
+.kpref{font-size:12.5px;color:var(--muted)}
+.big{font-size:28px;font-weight:700;color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.grid a.card{display:block;margin:0;color:var(--ink)}.grid a.card:hover{border-color:var(--accent);text-decoration:none}
+@media(max-width:800px){.app{grid-template-columns:1fr}nav{position:static;height:auto}main{padding:18px}}
+.lesson{margin-top:16px;border-top:2px solid #1f5f8b;padding-top:10px}
+.lesson .lhd{font-weight:700;color:#1f5f8b;font-size:16px}
+.lesson .lnote{font-size:12.5px;color:#6b6f76;margin-bottom:4px}
+.lsec{margin-top:10px}.lsec>b{display:block;color:#33414f}
+.lsec .t{white-space:pre-wrap}
+.task{background:#f4f7fb;border-radius:8px;padding:8px 12px}
+.task.hard{background:#fdf0e8;border-left:3px solid #b3541e}
+.task .ans{background:#fff;border-radius:6px;padding:6px 10px;margin-top:4px}
+</style>
+</head>
+<body><a href="../打开我_期末速通总入口.html" style="position:fixed;right:14px;bottom:14px;z-index:99;background:#2b4c9b;color:#fff;padding:7px 12px;border-radius:8px;font:14px sans-serif;text-decoration:none">← 返回总入口</a>
+<div class="app"><nav id="nav"></nav><main id="main"></main></div>
+<script src="data.js"></script>
+<script src="lesson.js"></script>
+<script>
+const M=window.MAP, $=s=>document.querySelector(s);
+const esc=s=>(s==null?"":String(s)).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const LV={3:"★★★ 重要",2:"★★ 较重要",1:"★ 了解"};
+let F={type:"all",lv:"0"};
+function nav(){
+  let h=`<h1>${esc(M.course)}</h1><a href="#home">首页 · 考试信息</a><div class="sep"></div>`;
+  M.weeks.forEach(w=>h+=`<a href="#w${w.n}">${w.n===0?"预备":"第 "+w.n+" 周"} · ${esc(w.title)}</a>`);
+  h+=`<div class="sep"></div><a href="#lessons">只看微型课堂</a><a href="#coverage">覆盖核对表</a><a href="#help">使用说明</a>`;
+  $("#nav").innerHTML=h;
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")===location.hash||(location.hash===""&&a.getAttribute("href")==="#home")));
+}
+function home(){
+  const e=M.exam, n=Object.keys(M.kps).length, q=M.coverage.total_q;
+  const lv=[3,2,1].map(l=>Object.values(M.kps).filter(k=>k.importance.level===l).length);
+  let h=`<h2>${esc(M.course)} · 考点地图</h2><div class="sub">按周学习：每个考点先读讲解，再做下面挂的现有练习。重要度只决定学习顺序，不代表可以跳过。</div>
+  <div class="card"><h3>期末考试</h3>
+  <div class="sec"><b>时间</b>${esc(e.date)}</div><div class="sec"><b>形式</b>${esc(e.dur)}</div><div class="sec"><b>结构</b>${esc(e.structure)}</div><div class="sec"><b>范围</b>${esc(e.scope)}</div><div class="sec"><b>注意</b>${esc(e.rules)}</div><div class="kpref">来源：${esc(e.src)}</div></div>${M.check?`<div class="card"><h3>开工前查清的三件事（需求文档 §8.3）</h3>${M.check.map(c=>`<p>${esc(c)}</p>`).join("")}</div>`:""}
+  <div class="grid"><div class="card"><div class="big">${n}</div>个考点</div><div class="card"><div class="big">${q}</div>道现有练习已挂到考点上</div><div class="card"><div class="big">${lv[0]} / ${lv[1]} / ${lv[2]}</div>★★★ / ★★ / ★ 考点数</div></div>
+  <h3 style="margin-top:22px">按周进入</h3><div class="grid">`;
+  M.weeks.forEach(w=>h+=`<a class="card" href="#w${w.n}"><b>${w.n===0?"预备":"第 "+w.n+" 周"}</b><br>${esc(w.title)}<div class="kpref">${w.kps.length} 个考点</div></a>`);
+  h+=`</div>`;
+  return h;
+}
+function qhtml(id){
+  const q=M.questions[id]; if(!q) return "";
+  const link=q.path?`<a href="${encodeURI(window.MAP.base||"../")}${encodeURI(q.path)}" target="_blank">打开原文件</a>`:"";
+  const ans=q.answer?`<details><summary>${q.answer_grade==="C"?"查看 C 级论证提纲（自行推导，非官方）":"查看官方答案"}</summary><div class="ans">${esc(q.answer)}</div></details>`:(q.type==="B"&&/solution/i.test(q.src)?`<div class="kpref">题面下方已含官方解答要点（来自解答文件）。</div>`:`<div class="kpref">该题在原文件中没有可提取的答案；${/mcq/i.test(q.src)?"同一题在对应周练习表的解答文件里出现，请对照查看。":"需自行作答。"}</div>`);
+  return `<div class="q"><div class="meta">${esc(q.set)} · ${esc(id)} · ${q.type==="A"?"选择题":q.type==="论述"?"论述题":"解答/简答"} · ${esc(q.src)} ${link}${q.dup?` · 与 ${esc(q.dup)} 为同一题`:""}</div><pre>${esc(q.text)}</pre>${ans}</div>`;
+}
+function kphtml0(k){
+  const imp=k.importance, chips=[`<span class="chip l${imp.level}">${LV[imp.level]}</span>`];
+  k.types.forEach(t=>chips.push(`<span class="chip ${t==="缺口"?"gap":""}">${t==="A"?"A 选择题":t==="B"?"B 解答题":t==="论述"?"论述题":"练习缺口"}</span>`));
+  const S=[["它是什么",k.what],["为什么（机制）",k.why],[(M.labels&&M.labels.formula)||"公式与推导",k.formula],["怎么用",k.howto],["易错点",k.pitfalls],["例子",k.example],["和其他考点的关系",k.relations]];
+  let h=`<div class="card" id="${k.id}"><h3>${esc(k.id)} ${esc(k.title)}</h3><div class="chips">${chips.join("")}</div>`;
+  S.forEach(([a,b])=>h+=`<div class="sec"><b>${a}</b><div class="t">${esc(b)}</div></div>`);
+  if(k.note) h+=`<div class="note">${esc(k.note)}</div>`;
+  h+=`<details><summary>出处 · 来源等级 · 重要度依据（数据层）</summary><div class="data"><div><b>出处：</b>${k.src.map(esc).join("；")}</div><div><b>来源等级：</b>${esc(k.grade)}（A = 官方材料可直接核对；C = 自行推导，已在正文标注）</div><div><b>重要度依据：</b>${imp.signals.map(esc).join("；")}</div><div><b>核对记录：</b>${esc(M.checklog||"")}</div></div></details>`;
+  const P=k.practice;
+  h+=`<details ${P.length?"":"open"}><summary>关联练习（${P.length} 题）</summary>${P.length?P.map(qhtml).join(""):`<div class="note">现有材料中没有针对此考点的练习，已列入「缺口」清单，留给后续出题。</div>`}</details></div>`;
+  return h;
+}
+const LES=window.LESSON||{};
+function lessonHtml(id){const l=LES[id]; if(!l) return "";
+  let h=`<div class="lesson"><div class="lhd">微型课堂</div><div class="lnote">由 Claude 编写：解释和例子是为了帮你理解，题目是自拟的，不是讲义原文。</div>`;
+  h+=`<div class="lsec"><b>一听就懂</b><div class="t">${esc(l.plain)}</div></div>`;
+  h+=`<div class="lsec"><b>生活里的例子</b><div class="t">${esc(l.life)}</div></div>`;
+  (l.tasks||[]).forEach(t=>{const hard=t.level==="超难";
+    h+=`<div class="lsec task ${hard?"hard":""}"><b>${hard?"挑战题 · 超难":"运用题 · 略高于期末"}</b><div class="t">${esc(t.q)}</div>`;
+    if(t.hint) h+=`<details><summary>提示</summary><div class="t">${esc(t.hint)}</div></details>`;
+    h+=`<details><summary>看解答</summary><div class="ans t">${esc(t.a)}</div></details></div>`;});
+  return h+"</div>";}
+function kphtml(k){ return kphtml0(k).replace(/<\/div>$/, lessonHtml(k.id)+"</div>"); }
+let LF="0";
+function lessonsPage(){
+  const n=Object.keys(LES).length;
+  let h=`<h2>只看微型课堂</h2><div class="sub">共 ${n} 节。每个考点只显示「一听就懂 / 生活里的例子 / 运用题」，点考点标题可回到完整讲解。</div>`;
+  h+=`<div class="filters">筛选：<label>重要度 <select id="lf"><option value="0">全部</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label><label><input type="checkbox" id="lh" ${LF.endsWith("h")?"checked":""}> 只看有超难题的</label></div>`;
+  const lv=LF.replace("h",""), onlyHard=LF.endsWith("h");
+  M.weeks.forEach(w=>{
+    const ks=w.kps.filter(id=>LES[id]&&M.kps[id]&&(lv==="0"||M.kps[id].importance.level==+lv)&&(!onlyHard||(LES[id].tasks||[]).some(t=>t.level==="超难")));
+    if(!ks.length) return;
+    h+=`<h3 style="margin-top:24px">${w.n===0?"预备":"第 "+w.n+" 周"} · ${esc(w.title)}</h3>`;
+    ks.forEach(id=>{const k=M.kps[id];
+      h+=`<div class="card"><a href="#w${k.week}" onclick="setTimeout(()=>{const e=document.getElementById('${id}');if(e)e.scrollIntoView()},80)"><b>${esc(id)} ${esc(k.title)}</b></a> <span class="chip l${k.importance.level}">${LV[k.importance.level]}</span>${lessonHtml(id)}</div>`;});
+  });
+  return h;
+}
+function week(n){
+  const w=M.weeks.find(x=>x.n==n);
+  let ks=w.kps.map(id=>M.kps[id]).filter(k=>(F.type==="all"||k.types.includes(F.type))&&(F.lv==="0"||k.importance.level==+F.lv));
+  let h=`<h2>${w.n===0?"预备":"第 "+w.n+" 周"} · ${esc(w.title)}</h2><div class="sub">${esc(w.overview)}</div>`;
+  if(w.kps.length) h+=`<div class="filters">筛选：<label>题型 <select id="ft"><option value="all">全部</option>${M.qtype_label?`<option value="论述">论述题</option><option value="缺口">练习缺口</option>`:`<option value="A">A 选择题</option><option value="B">B 解答题</option>`}</select></label><label>重要度 <select id="fl"><option value="0">全部</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label><span class="kpref">（筛选只是临时视图，主线仍按讲义顺序）</span></div>`;
+  h+=ks.map(kphtml).join("")||(w.kps.length?`<div class="card">没有符合筛选条件的考点。</div>`:"");
+  if(w.practice) h+=`<div class="card"><h3>复习练习</h3>${w.practice.map(qhtml).join("")}</div>`;
+  return h;
+}
+function coverage(){
+  const c=M.coverage;
+  const row=(a,ks)=>`<tr><td>${esc(a)}</td><td>${ks.map(k=>`<a href="#w${M.kps[k].week}" onclick="setTimeout(()=>document.getElementById('${k}').scrollIntoView(),50)">${k} ${esc(M.kps[k].title)}</a>`).join("<br>")}</td></tr>`;
+  let h=`<h2>覆盖核对表</h2><div class="sub">需求文档 §7 的检查结果。映射不上任何考点的题目数：<b>${c.unmapped.length}</b>。</div>`;
+  h+=`<div class="card"><h3>${M.c1title||"C1 期末指南点名的概念 → 考点"}</h3><table><tr><th>${M.c1head||"期末指南条目"}</th><th>对应考点</th></tr>${c.guide.map(g=>row(g[0],g[1])).join("")}</table></div>`;
+  h+=`<div class="card"><h3>C7 期中反馈高频错误 → 考点易错点</h3><table><tr><th>反馈条目</th><th>挂在哪个考点</th></tr>${c.midfb.map(g=>row(g[0],g[1])).join("")}</table></div>`;
+  h+=`<div class="card"><h3>C3–C6 题目反查</h3><table><tr><th>题源</th><th>题数</th></tr>${Object.entries(c.by_set).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</table><p>全部 ${c.total_q} 道题均已映射到至少一个考点。解析失败、无法成题的片段 ${c.junk.length} 个：${c.junk.map(esc).join("、")}（已排除）。</p><p>没有现有练习的考点（缺口）：${c.gaps.map(k=>`${k} ${esc(M.kps[k].title)}`).join("、")||"无"}</p></div>`;
+  h+=`<div class="card"><h3>C2 讲义/问答课中判为「非考点」的内容</h3><table><tr><th>位置</th><th>理由</th></tr>${c.nonkp.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table></div>`;
+  h+=`<div class="card">${M.c8||"<h3>C8 第 10 周博弈论四个概念</h3><p>纳什均衡 → K10.2；协调博弈 → K10.3；序贯博弈 → K10.5；逆向归纳 → K10.5。来源均为讲义 W10，教材无对应内容。</p>"}</div>`;
+  h+=`<div class="card"><h3>出处缩写说明</h3><table>${M.sources.map(s=>`<tr><td>${esc(s[0])}</td><td>${esc(s[1])}</td></tr>`).join("")}</table></div>`;
+  return h;
+}
+function help(){
+  return `<h2>使用说明</h2><div class="card">
+  <p><b>怎么用：</b>按周往下学。每个考点先读七块讲解，再点「关联练习」做题；答案能提取到的可以点开看，其余点「打开原文件」看解答。</p>
+  <p><b>重要度：</b>${M.imprule||"★★★ = 期末指南点名，并且在期中反馈、随堂测验或题库里也出现过；★★ = 只被期末指南点名，或被另外两类信号同时命中；★ = 其他。"}重要度只用来排学习顺序，所有考点都要学。</p>
+  <p><b>来源等级：</b>A = 官方材料可直接核对；C = 自行推导（${M.cnote||"往年题、复习练习没有官方答案时我算出的结果"}），正文里已逐处标注「C 级」。</p>
+  <p><b>技术原理：</b>这个网页由两个文件组成：<code>index.html</code>（页面结构、样式和显示逻辑）和 <code>data.js</code>（全部考点和题目数据）。浏览器打开 index.html 时，会先加载同目录下的 data.js，再用 JavaScript 把数据「画」成页面。整个过程都在你的电脑上完成，不需要联网，也不需要服务器。同目录的 <code>data.json</code> 是同一份数据的纯数据版本，给其他 agent 读取、出题、做错题本用。</p>
+  <p><b>原文件链接：</b>链接用的是相对路径（<code>../03-assignments-作业/…</code>），所以 <code>考点地图</code> 文件夹必须留在本课程文件夹里面，移动位置会让链接失效。</p>${M.helpextra||""}</div>`;
+}
+function render(){
+  const h=location.hash||"#home"; let out;
+  if(h.startsWith("#w")) out=week(h.slice(2)); else if(h==="#lessons") out=lessonsPage(); else if(h==="#coverage") out=coverage(); else if(h==="#help") out=help(); else out=home();
+  $("#main").innerHTML=out; nav(); window.scrollTo(0,0);
+  const ft=$("#ft"),fl=$("#fl");
+  const lf=$("#lf"),lh=$("#lh"); if(lf){lf.value=LF.replace("h","");const u=()=>{LF=lf.value+(lh.checked?"h":"");render()};lf.onchange=u;lh.onchange=u;}
+  if(ft){ft.value=F.type;fl.value=F.lv;ft.onchange=()=>{F.type=ft.value;render()};fl.onchange=()=>{F.lv=fl.value;render()};}
+}
+document.title=M.course+" · 考点地图";
+window.addEventListener("hashchange",render); render();
+</script>
+</body>
+</html>

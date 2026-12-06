@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模拟卷</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="exam.js"></script>
+<style>
+:root{--ink:#1d2330;--mute:#6b7280;--line:#e5e7eb;--bg:#fafaf7;--card:#fff;--ok:#0f7b4a;--okbg:#e8f6ee;--bad:#b42318;--badbg:#fdecea;--acc:#2b4c9b;--accbg:#eef2fb}
+*{box-sizing:border-box}body{margin:0;font:16px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:17px;margin:0 12px 0 0}
+.tabs button,.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+#timer{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+main{max-width:860px;margin:0 auto;padding:20px}
+.intro{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:18px}
+.intro p{margin:.3em 0}.small{font-size:13px;color:var(--mute)}
+h2.sec{font-size:18px;margin:28px 0 6px}.secinst{color:var(--mute);font-size:14px;margin-bottom:10px;white-space:pre-wrap}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:12px 0}
+.qh{display:flex;gap:8px;align-items:baseline;margin-bottom:6px}.qn{font-weight:700}.mk{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:20px;padding:0 8px}
+.lv{font-size:12px;border-radius:20px;padding:0 8px;background:var(--accbg);color:var(--acc)}
+.stem{white-space:pre-wrap}
+.opts{list-style:none;padding:0;margin:10px 0 0}
+.opts li{border:1px solid var(--line);border-radius:8px;padding:7px 12px;margin:6px 0;cursor:pointer;white-space:pre-wrap}
+.opts li:hover{background:#f6f7fb}.opts li.sel{border-color:var(--acc);background:var(--accbg)}
+.opts li.right{border-color:var(--ok);background:var(--okbg)}.opts li.wrong{border-color:var(--bad);background:var(--badbg)}
+.opts b{display:inline-block;width:1.6em}
+details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+summary{cursor:pointer;color:var(--acc);font-size:14px}
+.ans{white-space:pre-wrap;font-size:15px;margin-top:6px}
+.kp{font-size:12px;color:var(--mute);margin-top:6px}
+textarea{width:100%;min-height:120px;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px}
+#score{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 20px;text-align:center;font-weight:600;display:none}
+.badge-ok{color:var(--ok)}.badge-bad{color:var(--bad)}
+table{border-collapse:collapse;margin:6px 0}td,th{border:1px solid var(--line);padding:3px 8px;text-align:center}
+@media print{header,#score,.btn,summary{display:none}details{display:block}details>*{display:block}.q{break-inside:avoid}}
+</style>
+</head>
+<body><a href="../打开我_期末速通总入口.html" style="position:fixed;right:14px;bottom:60px;z-index:99;background:#2b4c9b;color:#fff;padding:7px 12px;border-radius:8px;font:14px sans-serif;text-decoration:none">← 返回总入口</a>
+<header>
+ <h1 id="title"></h1>
+ <div class="tabs" id="tabs"></div>
+ <button class="btn" id="bStart">开始计时</button>
+ <button class="btn pri" id="bSubmit">交卷判分</button>
+ <button class="btn" id="bReveal">展开全部答案</button>
+ <button class="btn" id="bReset">清空本套作答</button>
+ <span id="timer"></span>
+</header>
+<main id="main"></main>
+<div id="score"></div>
+<script>
+const E=window.EXAM;let cur=0,tStart=null,tInt=null,submitted={};
+const LS=k=>"mock:"+E.course+":"+k;
+function load(k){try{return JSON.parse(localStorage.getItem(LS(k))||"{}")}catch(e){return{}}}
+function save(k,v){try{localStorage.setItem(LS(k),JSON.stringify(v))}catch(e){}}
+const esc=s=>String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const rich=s=>esc(s).replace(/\[\[table:(.*?)\]\]/gs,(m,b)=>"<table>"+b.split("||").map((r,i)=>"<tr>"+r.split("|").map(c=>i?`<td>${c.trim()}</td>`:`<th>${c.trim()}</th>`).join("")+"</tr>").join("")+"</table>");
+document.getElementById("title").textContent=E.title;
+function tabs(){document.getElementById("tabs").innerHTML=E.sets.map((s,i)=>`<button class="${i==cur?'on':''}" onclick="go(${i})">${esc(s.short||s.title)}</button>`).join("")}
+function go(i){cur=i;stopT();tabs();render()}
+function render(){
+ const S=E.sets[cur],A=load(S.id);let h=`<div class="intro"><b>${esc(S.title)}</b><p>${esc(S.intro||"")}</p><p class="small">${esc(E.note||"")}</p></div>`;let n=0;
+ S.sections.forEach((sec,si)=>{h+=`<h2 class="sec">${esc(sec.title)}</h2><div class="secinst">${esc(sec.instructions||"")}</div>`;
+  sec.questions.forEach((q,qi)=>{n++;const key=si+"-"+qi;
+   h+=`<div class="q" id="q${key}"><div class="qh"><span class="qn">${esc(q.label||("Q"+n))}</span>${q.marks!=null?`<span class="mk">${q.marks} 分</span>`:""}${q.level?`<span class="lv">${esc(q.level)}</span>`:""}</div><div class="stem">${rich(q.stem)}</div>`;
+   if(q.type=="mcq"){h+=`<ul class="opts">`+q.options.map((o,oi)=>{const L="abcdefgh"[oi];return `<li data-k="${key}" data-l="${L}" class="${A[key]==L?'sel':''}" onclick="pick('${key}','${L}')"><b>${L})</b>${rich(o)}</li>`}).join("")+`</ul>`;
+     h+=`<details><summary>答案与解析</summary><div class="ans"><b>答案：${esc(q.answer)}</b>\n${rich(q.explain)}</div>${q.kp?`<div class="kp">考点：${esc(q.kp)}</div>`:""}</details>`}
+   else{h+=`<textarea placeholder="在这里写你的答案（只存在这个浏览器里）" oninput="note('${key}',this.value)">${esc(A["t"+key]||"")}</textarea>`;
+     h+=`<details><summary>参考答案 / 评分要点</summary><div class="ans">${rich(q.answer)}</div>${q.kp?`<div class="kp">考点：${esc(q.kp)}</div>`:""}</details>`}
+   h+="</div>"})});
+ document.getElementById("main").innerHTML=h;document.getElementById("score").style.display="none";if(submitted[S.id])mark();
+ if(window.renderMathInElement)renderMathInElement(document.getElementById("main"),{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false});
+}
+function pick(k,L){const S=E.sets[cur];if(submitted[S.id])return;const A=load(S.id);A[k]=L;save(S.id,A);document.querySelectorAll(`li[data-k="${k}"]`).forEach(li=>li.classList.toggle("sel",li.dataset.l==L))}
+function note(k,v){const S=E.sets[cur],A=load(S.id);A["t"+k]=v;save(S.id,A)}
+function mark(){const S=E.sets[cur],A=load(S.id);let got=0,tot=0,c=0,m=0;
+ S.sections.forEach((sec,si)=>sec.questions.forEach((q,qi)=>{if(q.type!="mcq")return;const k=si+"-"+qi,mk=q.marks==null?1:q.marks;tot+=mk;m++;
+  document.querySelectorAll(`li[data-k="${k}"]`).forEach(li=>{li.classList.remove("right","wrong");if(li.dataset.l==q.answer)li.classList.add("right");else if(li.dataset.l==A[k])li.classList.add("wrong")});
+  if(A[k]==q.answer){got+=mk;c++}}));
+ const el=document.getElementById("score");el.style.display="block";el.innerHTML=`选择题：答对 ${c}/${m} 题，得 ${Math.round(got*100)/100} / ${Math.round(tot*100)/100} 分`+(S.sections.some(s=>s.questions.some(q=>q.type!="mcq"))?"　｜　计算/论述题请对照参考答案自评":"")+(tStart?`　｜　用时 ${fmt((Date.now()-tStart)/1000)}`:"")}
+function fmt(s){s=Math.round(s);return Math.floor(s/60)+" 分 "+(s%60)+" 秒"}
+function stopT(){clearInterval(tInt);tStart=null;document.getElementById("timer").textContent=""}
+document.getElementById("bSubmit").onclick=()=>{submitted[E.sets[cur].id]=1;mark();clearInterval(tInt)};
+document.getElementById("bReveal").onclick=()=>document.querySelectorAll("details").forEach(d=>d.open=!d.open);
+document.getElementById("bReset").onclick=()=>{const S=E.sets[cur];save(S.id,{});delete submitted[S.id];render()};
+document.getElementById("bStart").onclick=()=>{const S=E.sets[cur];tStart=Date.now();clearInterval(tInt);const lim=(S.minutes||0)*60;
+ tInt=setInterval(()=>{const e=(Date.now()-tStart)/1000;document.getElementById("timer").textContent=lim?("剩余 "+fmt(Math.max(0,lim-e))):("已用 "+fmt(e))},1000)};
+tabs();render();window.addEventListener("load",render);
+</script>
+</body>
+</html>

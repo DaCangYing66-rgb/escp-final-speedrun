@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>期末速通 · 2026 秋 · 总入口</title>
+<style>
+:root{--ink:#1d2330;--mute:#6b7280;--line:#e5e7eb;--bg:#fafaf7;--acc:#2b4c9b;--accbg:#eef2fb;--warn:#b45309}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:920px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:26px;margin:0 0 4px}.sub{color:var(--mute);margin:0 0 24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:14px 0;display:grid;grid-template-columns:150px 1fr;gap:6px 20px;align-items:start}
+.card.past{opacity:.55}
+.code{font-weight:700;font-size:20px}.date{font-size:14px;color:var(--mute)}.cd{font-size:13px;color:var(--warn);font-weight:600}
+.name{font-weight:600;margin-bottom:6px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{display:inline-block;text-decoration:none;border:1px solid var(--acc);color:var(--acc);border-radius:9px;padding:7px 14px;font-size:15px}
+.links a.pri{background:var(--acc);color:#fff}
+.links a:hover{background:var(--accbg)}.links a.pri:hover{opacity:.9;background:var(--acc)}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+footer{margin-top:30px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:600px){.card{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>期末速通 · 2026 秋</h1>
+<p class="sub">四门期末的考点地图和模拟卷都在这里，按考试先后排列。建议把这个文件加入浏览器书签。</p>
+<div id="list"></div>
+<footer>
+说明：每门课的「学习文档」「核查报告」「出题说明」和源码包仍放在原课程文件夹的 <code>考点地图\</code>、<code>模拟卷\</code> 里，这个文件夹只放网页本身。地图里「打开原文件」的链接会直接跳到原课程文件夹里的讲义和试卷。<br>
+位置：<code>D:\DeskTop\02_学校\期末速通_2026秋\</code>
+</footer>
+</main>
+<script>
+const C=[
+ {code:"EC11",name:"微观经济学 Microeconomics",t:"2026-12-09T09:30:00+01:00",date:"12-09（周三）09:30",
+  links:[["考点地图","EC11_考点地图/index.html",1],["只看微型课堂","EC11_考点地图/index.html#lessons",0],["模拟卷 3 套","EC11_模拟卷/index.html",1]],
+  note:"模拟卷每套 20 道选择题 + 3 道大题，90 分钟；已经过独立核查。"},
+ {code:"IR11",name:"国际关系与欧洲及世界史",t:"2026-12-10T10:00:00+01:00",date:"12-10（周四）10:00",
+  links:[["考点地图","IR11_考点地图/index.html",1],["只看微型课堂","IR11_考点地图/index.html#lessons",0]],note:""},
+ {code:"MG11",name:"企业组织与战略导论",t:"2026-12-11T10:00:00+01:00",date:"12-11（周五）10:00",
+  links:[["考点地图","MG11_考点地图/index.html",1],["只看微型课堂","MG11_考点地图/index.html#lessons",0]],
+  note:"含官方模拟卷和老师范文、tips 练习、11 讲案例题，以及 65 道补充选择题。"},
+ {code:"MA11",name:"数学基础 1",t:"2026-12-14T14:00:00+01:00",date:"12-14（周一）14:00",
+  links:[["考点地图","MA11_考点地图/index.html",1],["只看微型课堂","MA11_考点地图/index.html#lessons",0],["模拟卷 4 套","MA11_模拟卷/index.html",1]],
+  note:"模拟卷格式和官方 Mock 一致：20 题，每题 10 个选项，120 分钟。"}];
+const now=Date.now();
+document.getElementById("list").innerHTML=C.map(c=>{const d=Math.ceil((new Date(c.t)-now)/864e5);const past=new Date(c.t)<now;
+ return `<div class="card${past?" past":""}"><div><div class="code">${c.code}</div><div class="date">${c.date}</div><div class="cd">${past?"已考完":d<=0?"今天":"还有 "+d+" 天"}</div></div>
+ <div><div class="name">${c.name}</div><div class="links">${c.links.map(l=>`<a class="${l[2]?"pri":""}" href="${l[1]}">${l[0]}</a>`).join("")}</div>${c.note?`<div class="note">${c.note}</div>`:""}</div></div>`}).join("");
+</script>
+</body>
+</html>

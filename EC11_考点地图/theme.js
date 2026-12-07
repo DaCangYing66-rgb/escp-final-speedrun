@@ -56,7 +56,7 @@
     /* 平滑过渡，切换不闪 */
     'html,body,.card,.data,.note,th,td,.chip{transition:background-color .18s ease,color .18s ease,border-color .18s ease}',
     /* 按钮 */
-    '#theme-toggle{position:fixed;right:18px;bottom:18px;z-index:9999;',
+    '#theme-toggle{position:fixed;right:14px;bottom:58px;z-index:9999;',
     'width:46px;height:46px;border-radius:50%;border:1px solid var(--line);',
     'background:var(--card);color:var(--ink);font-size:20px;line-height:1;',
     'cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.14);',

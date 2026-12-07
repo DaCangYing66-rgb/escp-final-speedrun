@@ -46,12 +46,25 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid 
 .task{background:#f4f7fb;border-radius:8px;padding:8px 12px}
 .task.hard{background:#fdf0e8;border-left:3px solid #b3541e}
 .task .ans{background:#fff;border-radius:6px;padding:6px 10px;margin-top:4px}
+.steps{margin:6px 0 4px;padding-left:1.7em}.steps li{margin:7px 0}.steps .why{font-size:13px;color:var(--muted);margin-top:2px}.steps .why::before{content:"为什么：";font-weight:600}
+.cfbtn{font:inherit;font-size:12.5px;margin-left:10px;padding:0 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:pointer;vertical-align:middle}.cfbtn.on{background:#fbe3e3;color:#a12a2a;border-color:#e6b4b4}
+.plot{margin:8px 0;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--card)}.plot svg{width:100%;max-width:620px;height:auto;display:block}
+.plot .pg{stroke:var(--line);stroke-width:1}.plot .pa{stroke:var(--muted);stroke-width:1.3}.plot .pt{fill:var(--muted);font-size:11px}.plot .pl{font-size:12.5px;font-weight:600}
+.pnote{font-size:13.5px;margin:4px 6px}.psl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 16px;padding:2px 6px}.psl label{font-size:13px;color:var(--muted)}.psl input{width:100%}
+.qz .opt{display:block;margin:3px 0;cursor:pointer}
+.fc{min-height:170px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-wrap;font-size:17px}.fc.back{background:var(--chip)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.btnrow button{font:inherit;padding:3px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.btnrow button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
 </style>
 </head>
 <body><a href="../打开我_期末速通总入口.html" style="position:fixed;right:14px;bottom:14px;z-index:99;background:#2b4c9b;color:#fff;padding:7px 12px;border-radius:8px;font:14px sans-serif;text-decoration:none">← 返回总入口</a>
 <div class="app"><nav id="nav"></nav><main id="main"></main></div>
 <script src="data.js"></script>
 <script src="lesson.js"></script>
+<script src="steps.js"></script>
+<script src="plot.js"></script>
+<script src="graphs.js"></script>
+<script src="quiz.js"></script>
+<script src="cards.js"></script>
 <script>
 const M=window.MAP, $=s=>document.querySelector(s);
 const esc=s=>(s==null?"":String(s)).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
@@ -60,7 +73,7 @@ let F={type:"all",lv:"0"};
 function nav(){
   let h=`<h1>${esc(M.course)}</h1><a href="#home">首页 · 考试信息</a><div class="sep"></div>`;
   M.weeks.forEach(w=>h+=`<a href="#w${w.n}">${w.n===0?"预备":"第 "+w.n+" 周"} · ${esc(w.title)}</a>`);
-  h+=`<div class="sep"></div><a href="#lessons">只看微型课堂</a><a href="#coverage">覆盖核对表</a><a href="#help">使用说明</a>`;
+  h+=`<div class="sep"></div><a href="#lessons">只看微型课堂</a><a href="#quiz">周测</a><a href="#cards">闪卡</a><a href="#confused">我的看不懂</a><a href="#coverage">覆盖核对表</a><a href="#help">使用说明</a>`;
   $("#nav").innerHTML=h;
   document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")===location.hash||(location.hash===""&&a.getAttribute("href")==="#home")));
 }
@@ -96,13 +109,16 @@ function kphtml0(k){
 }
 const LES=window.LESSON||{};
 function lessonHtml(id){const l=LES[id]; if(!l) return "";
-  let h=`<div class="lesson"><div class="lhd">微型课堂</div><div class="lnote">由 Claude 编写：解释和例子是为了帮你理解，题目是自拟的，不是讲义原文。</div>`;
+  const SP=(window.STEPS||{})[id]||[];
+  let h=`<div class="lesson"><div class="lhd">微型课堂${cfBtn(id)}</div><div class="lnote">由 Claude 编写：解释和例子是为了帮你理解，题目是自拟的，不是讲义原文。</div>`;
   h+=`<div class="lsec"><b>一听就懂</b><div class="t">${esc(l.plain)}</div></div>`;
+  if(window.GRAPH&&window.GRAPH[id]) h+=`<div class="lsec"><b>动手看图（拖动滑块）</b><div class="gph" data-g="${id}"></div></div>`;
   h+=`<div class="lsec"><b>生活里的例子</b><div class="t">${esc(l.life)}</div></div>`;
-  (l.tasks||[]).forEach(t=>{const hard=t.level==="超难";
+  (l.tasks||[]).forEach((t,i)=>{const hard=t.level==="超难", st=t.steps||SP[i];
     h+=`<div class="lsec task ${hard?"hard":""}"><b>${hard?"挑战题 · 超难":"运用题 · 略高于期末"}</b><div class="t">${esc(t.q)}</div>`;
     if(t.hint) h+=`<details><summary>提示</summary><div class="t">${esc(t.hint)}</div></details>`;
-    h+=`<details><summary>看解答</summary><div class="ans t">${esc(t.a)}</div></details></div>`;});
+    if(st) h+=`<details><summary>看分步解答（每步附原因）</summary>${stepsHtml(st)}<details><summary>简版解答</summary><div class="ans t">${esc(t.a)}</div></details></details></div>`;
+    else h+=`<details><summary>看解答</summary><div class="ans t">${esc(t.a)}</div></details></div>`;});
   return h+"</div>";}
 function kphtml(k){ return kphtml0(k).replace(/<\/div>$/, lessonHtml(k.id)+"</div>"); }
 let LF="0";
@@ -149,10 +165,58 @@ function help(){
   <p><b>技术原理：</b>这个网页由两个文件组成：<code>index.html</code>（页面结构、样式和显示逻辑）和 <code>data.js</code>（全部考点和题目数据）。浏览器打开 index.html 时，会先加载同目录下的 data.js，再用 JavaScript 把数据「画」成页面。整个过程都在你的电脑上完成，不需要联网，也不需要服务器。同目录的 <code>data.json</code> 是同一份数据的纯数据版本，给其他 agent 读取、出题、做错题本用。</p>
   <p><b>原文件链接：</b>链接用的是相对路径（<code>../03-assignments-作业/…</code>），所以 <code>考点地图</code> 文件夹必须留在本课程文件夹里面，移动位置会让链接失效。</p>${M.helpextra||""}</div>`;
 }
+/*v2-features*/
+const ST={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const CFK="kpmap-cf-"+M.course, CDK="kpmap-cards-"+M.course;
+function stepsHtml(st){return `<ol class="steps">${(st||[]).map(x=>`<li><div class="t">${esc(x.s)}</div>${x.why?`<div class="why t">${esc(x.why)}</div>`:""}</li>`).join("")}</ol>`;}
+function cfBtn(id){const on=!!ST.get(CFK,{})[id];return `<button class="cfbtn ${on?"on":""}" data-cf="${id}">${on?"✓ 已标记看不懂":"看不懂"}</button>`;}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".cfbtn");if(!b)return;const id=b.dataset.cf,cf=ST.get(CFK,{});if(cf[id])delete cf[id];else cf[id]={t:Date.now(),n:""};ST.set(CFK,cf);const on=!!cf[id];document.querySelectorAll(".cfbtn").forEach(x=>{if(x.dataset.cf===id){x.classList.toggle("on",on);x.textContent=on?"✓ 已标记看不懂":"看不懂"}});if(location.hash==="#confused")render();});
+function confusedPage(){const cf=ST.get(CFK,{}),ids=Object.keys(cf).sort((a,b)=>cf[a].t-cf[b].t);
+  let h=`<h2>我的看不懂</h2><div class="sub">在任意一节微型课堂点「看不懂」，就会记到这里（只存在这台电脑的这个浏览器里）。可以在每节下面写一句具体哪里不懂，然后点「复制清单」发给 Claude 重写。</div>`;
+  if(!ids.length) return h+`<div class="card">还没有标记。</div>`;
+  h+=`<div class="btnrow"><button class="pri" id="cfcopy">复制清单</button><button id="cfclear">全部清除</button></div><div id="cfout"></div>`;
+  ids.forEach(id=>{const k=M.kps[id]||{};h+=`<div class="card"><a href="#w${k.week}" onclick="setTimeout(()=>{const e=document.getElementById('${id}');if(e)e.scrollIntoView()},80)"><b>${esc(id)} ${esc(k.title)}</b></a> ${cfBtn(id)}<textarea data-cfn="${id}" rows="2" style="width:100%;font:inherit;margin-top:6px" placeholder="哪里看不懂？（可选，比如：挑战题第 3 步为什么要除以 2）">${esc(cf[id].n||"")}</textarea></div>`;});
+  return h;}
+function cfText(){const cf=ST.get(CFK,{});return `请重写这些微型课堂（${M.course}），讲得更细：\n`+Object.keys(cf).map(id=>`- ${id} ${(M.kps[id]||{}).title||""}${cf[id].n?"：看不懂的地方是「"+cf[id].n+"」":""}`).join("\n");}
+let QW=null;
+function quizPage(){const Q=window.QUIZ||[];let h=`<h2>周测</h2><div class="sub">每周挑最有代表性的几道题。先自己做，再看分步解答；每题下面写了它对应期末的哪类题、为什么值得做。</div>`;
+  if(!Q.length) return h+`<div class="card">这门课的周测还没生成。</div>`;
+  if(QW==null||!Q.some(g=>String(g.week)===QW)) QW=String(Q[0].week);
+  h+=`<div class="btnrow">${Q.map(g=>`<button class="${String(g.week)===QW?"pri":""}" data-qw="${g.week}">第 ${g.week} 周</button>`).join("")}</div>`;
+  const g=Q.find(g=>String(g.week)===QW);h+=`<h3>${esc(g.title)}</h3>`;
+  g.items.forEach((it,i)=>{h+=`<div class="card qz"><div class="chips"><span class="chip">第 ${i+1} 题</span><span class="chip ${/自拟/.test(it.src)?"":"l2"}">${esc(it.src)}</span>${(it.kps||[]).map(k=>`<span class="chip">${esc(k)}</span>`).join("")}</div><div class="t" style="white-space:pre-wrap">${esc(it.q)}</div>`;
+    if(it.options) h+=`<div>${it.options.map((o,j)=>`<label class="opt"><input type="radio" name="qz${i}" data-qi="${i}" data-oj="${j}"> ${"ABCDEF"[j]}. ${esc(o)}</label>`).join("")}<div id="qfb${i}"></div></div>`;
+    h+=`<details><summary>看分步解答</summary>${stepsHtml(it.steps)}<div class="ans t"><b>答案：</b>${esc(it.answer)}</div></details>`;
+    if(it.rep) h+=`<div class="note"><b>为什么选这题：</b>${esc(it.rep)}</div>`;
+    h+=`</div>`;});
+  return h;}
+let CQ=null,CF={star:false,wk:"all",all:false},CSIDE=false;
+function deck(){const C=window.CARDS||{},out=[];Object.keys(C).forEach(id=>{const k=M.kps[id];if(!k)return;if(CF.star&&k.importance.level!==3)return;if(CF.wk!=="all"&&String(k.week)!==CF.wk)return;C[id].forEach((c,i)=>out.push({key:id+"#"+i,id,f:c.f,b:c.b}));});return out;}
+function cardsPage(){if(!window.CARDS) return `<h2>闪卡</h2><div class="card">这门课的闪卡还没生成。</div>`;
+  return `<h2>闪卡</h2><div class="sub">点卡片翻面。标「不会」的卡过几张会再出现；标「会」的卡以后默认不再出现。记录存在这个浏览器里。</div>
+  <div class="filters"><label>周 <select id="cw"><option value="all">全部</option>${M.weeks.map(w=>`<option value="${w.n}">${w.n===0?"预备":"第 "+w.n+" 周"}</option>`).join("")}</select></label><label><input type="checkbox" id="cs"> 只看 ★★★</label><label><input type="checkbox" id="ca"> 包括已经会的</label></div>
+  <div class="btnrow"><button id="cshuf">打乱重来</button><button id="creset">清空会/不会记录</button></div><div id="cbox"></div>`;}
+function cardStart(){const mk=ST.get(CDK,{});const d=deck().filter(c=>CF.all||mk[c.key]!=="k");for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}CQ=d;CSIDE=false;cardShow();}
+function cardShow(){const box=$("#cbox");if(!box)return;const mk=ST.get(CDK,{}),all=deck(),kn=all.filter(c=>mk[c.key]==="k").length,un=all.filter(c=>mk[c.key]==="u").length;
+  const head=`<div class="kpref">当前范围共 ${all.length} 张 · 会 ${kn} · 不会 ${un} · 这一轮还剩 ${CQ.length} 张</div>`;
+  if(!CQ.length){box.innerHTML=head+`<div class="card">这一轮刷完了。点「打乱重来」再来一轮，或勾选「包括已经会的」全部复习。</div>`;return;}
+  const c=CQ[0],k=M.kps[c.id];
+  box.innerHTML=head+`<div class="card fc ${CSIDE?"back":""}" id="fc">${esc(CSIDE?c.b:c.f)}</div><div class="kpref">${esc(c.id)} ${esc(k.title)} · ${CSIDE?"背面":"正面（点卡片翻面）"}</div><div class="btnrow"><button id="cno">不会</button><button class="pri" id="cyes">会</button></div>`;
+  $("#fc").onclick=()=>{CSIDE=!CSIDE;cardShow()};
+  $("#cyes").onclick=()=>{mk[c.key]="k";ST.set(CDK,mk);CQ.shift();CSIDE=false;cardShow()};
+  $("#cno").onclick=()=>{mk[c.key]="u";ST.set(CDK,mk);CQ.shift();CQ.splice(Math.min(3,CQ.length),0,c);CSIDE=false;cardShow()};}
+function afterRender(h){if(window.mountGraphs)window.mountGraphs();
+  if(h==="#confused"){document.querySelectorAll("[data-cfn]").forEach(t=>t.oninput=()=>{const cf=ST.get(CFK,{});if(cf[t.dataset.cfn]){cf[t.dataset.cfn].n=t.value;ST.set(CFK,cf)}});
+    const cp=$("#cfcopy");if(cp)cp.onclick=()=>{const t=cfText(),o=$("#cfout");const fb=()=>{o.innerHTML=`<div class="note">自动复制没成功，请手动全选下面的文字复制：</div><textarea style="width:100%;font:inherit" rows="8">${esc(t)}</textarea>`;o.querySelector("textarea").select()};try{navigator.clipboard.writeText(t).then(()=>{o.innerHTML=`<div class="note">已复制，直接粘贴给 Claude 就行。</div>`},fb)}catch(e){fb()}};
+    const cl=$("#cfclear");if(cl)cl.onclick=()=>{ST.set(CFK,{});render()};}
+  if(h==="#quiz"){document.querySelectorAll("[data-qw]").forEach(b=>b.onclick=()=>{QW=b.dataset.qw;render()});const g=(window.QUIZ||[]).find(g=>String(g.week)===QW);
+    document.querySelectorAll("[data-qi]").forEach(r=>r.onchange=()=>{const it=g.items[+r.dataset.qi],ok=+r.dataset.oj===it.ok;$("#qfb"+r.dataset.qi).innerHTML=ok?`<span style="color:var(--ok)">✓ 对了</span>`:`<span style="color:#c94a4a">✗ 不对，正确答案是 ${"ABCDEF"[it.ok]}，看下面的分步解答</span>`});}
+  if(h==="#cards"&&window.CARDS){const cw=$("#cw"),cs=$("#cs"),ca=$("#ca");cw.value=CF.wk;cs.checked=CF.star;ca.checked=CF.all;const u=()=>{CF.wk=cw.value;CF.star=cs.checked;CF.all=ca.checked;cardStart()};cw.onchange=cs.onchange=ca.onchange=u;$("#cshuf").onclick=cardStart;$("#creset").onclick=()=>{ST.set(CDK,{});cardStart()};if(!CQ)cardStart();else cardShow();}}
+
 function render(){
   const h=location.hash||"#home"; let out;
-  if(h.startsWith("#w")) out=week(h.slice(2)); else if(h==="#lessons") out=lessonsPage(); else if(h==="#coverage") out=coverage(); else if(h==="#help") out=help(); else out=home();
-  $("#main").innerHTML=out; nav(); window.scrollTo(0,0);
+  if(h.startsWith("#w")) out=week(h.slice(2)); else if(h==="#lessons") out=lessonsPage(); else if(h==="#quiz") out=quizPage(); else if(h==="#cards") out=cardsPage(); else if(h==="#confused") out=confusedPage(); else if(h==="#coverage") out=coverage(); else if(h==="#help") out=help(); else out=home();
+  $("#main").innerHTML=out; nav(); window.scrollTo(0,0); afterRender(h);
   const ft=$("#ft"),fl=$("#fl");
   const lf=$("#lf"),lh=$("#lh"); if(lf){lf.value=LF.replace("h","");const u=()=>{LF=lf.value+(lh.checked?"h":"");render()};lf.onchange=u;lh.onchange=u;}
   if(ft){ft.value=F.type;fl.value=F.lv;ft.onchange=()=>{F.type=ft.value;render()};fl.onchange=()=>{F.lv=fl.value;render()};}
@@ -160,5 +224,6 @@ function render(){
 document.title=M.course+" · 考点地图";
 window.addEventListener("hashchange",render); render();
 </script>
+<script src="theme.js"></script>
 </body>
 </html>

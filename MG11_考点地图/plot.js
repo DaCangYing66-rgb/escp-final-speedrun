@@ -49,7 +49,11 @@
           s += '<path d="' + d + '" ' + line(o) + "/>";
           if (o.lab) { var lx = o.lx != null ? o.lx : a + (b - a) * 0.9; g.label(lx, f(lx), o.lab, { c: o.c, dy: -7 }); }
         },
-        hline: function (y, o) { o = o || {}; g.seg(o.x0 != null ? o.x0 : xr[0], y, o.x1 != null ? o.x1 : xr[1], y, o); },
+        hline: function (y, o) {
+          o = o || {}; var a = o.x0 != null ? o.x0 : xr[0], b = o.x1 != null ? o.x1 : xr[1];
+          g.seg(a, y, b, y, {c: o.c, w: o.w, dash: o.dash});
+          if (o.lab) g.label(b, y, o.lab, { c: o.c, dx: -4, dy: -6, anchor: "end" });
+        },
         vline: function (x, o) { o = o || {}; g.seg(x, o.y0 != null ? o.y0 : yr[0], x, o.y1 != null ? o.y1 : yr[1], o); },
         seg: function (x1, y1, x2, y2, o) {
           o = o || {}; s += '<line x1="' + X(x1) + '" y1="' + Y(cl(y1)) + '" x2="' + X(x2) + '" y2="' + Y(cl(y2)) + '" ' + line(o) + "/>";
